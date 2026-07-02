@@ -1,0 +1,13 @@
+[project]
+name = "pr-review-bot"
+version = "0.1.0"
+description = "GitHub app for automated PR reviews"
+dependencies = [
+    "langchain>=0.0.300",
+    "openai>=1.0.0",
+    "PyGithub>=2.1.0",
+    "fastapi>=0.100.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
