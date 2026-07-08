@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const prReviewSchema = z.object({
-    diff: z.string().min(1).describe("The git diff or PR changes to review"),
-    prTitle: z.string().optional().describe("The title of the PR")
+export const reviewPrSchema = z.object({
+    prId: z.string().describe("The ID or number of the Pull Request"),
+    repository: z.string().describe("The URL or name of the repository")
 });

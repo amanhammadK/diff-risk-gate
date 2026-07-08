@@ -1,45 +1,82 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { prReviewSchema } from "./schemas.js";
-import { reviewPR } from "./prReviewer.js";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { reviewPrSchema } from "./schemas.js";
 
-/**
- * Sets up and returns the MCP Server instance
- * @returns {McpServer}
- */
-export function setupServer() {
-    const server = new McpServer({
-        name: "pr-review-bot",
-        version: "1.0.0"
-    });
-
-    server.tool(
-        "review_pr",
-        "Perform an automated PR review on a git diff",
-        prReviewSchema.shape,
-        async (args) => {
-            try {
-                const result = reviewPR(args);
-                return {
-                    content: [
-                        {
-                            type: "text",
-                            text: JSON.stringify(result, null, 2)
-                        }
-                    ]
-                };
-            } catch (err) {
-                return {
-                    content: [
-                        {
-                            type: "text",
-                            text: `PR review failed: ${err.message}`
-                        }
-                    ],
-                    isError: true
-                };
+export class PRReviewServer {
+    constructor() {
+        this.server = new Server(
+            {
+                name: "pr-review-bot",
+                version: "1.0.0"
+            },
+            {
+                capabilities: {
+                    tools: {}
+                }
             }
-        }
-    );
+        );
 
-    return server;
+        this.setupHandlers();
+    }
+
+    setupHandlers() {
+        this.server.setRequestHandler(ListToolsRequestSchema, async () => {
+            return {
+                tools: [
+                    {
+                        name: "review_pr",
+                        description: "Simulate reviewing a pull request.",
+                        inputSchema: {
+                            type: "object",
+                            properties: {
+                                prId: { type: "string" },
+                                repository: { type: "string" }
+                            },
+                            required: ["prId", "repository"]
+                        }
+                    }
+                ]
+            };
+        });
+
+        this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+            try {
+                if (request.params.name === "review_pr") {
+                    const args = reviewPrSchema.parse(request.params.arguments);
+
+                    const approved = Math.random() > 0.3; // 70% approval rate
+
+                    const comments = approved
+                        ? []
+                        : [
+                              "Missing unit tests for the new endpoint.",
+                              "Please rebase onto the main branch to resolve conflicts."
+                          ];
+
+                    const mockData = {
+                        prId: args.prId,
+                        repository: args.repository,
+                        decision: approved ? "APPROVED" : "REQUEST_CHANGES",
+                        summary: approved ? "Looks good to me." : "Needs some work before merging.",
+                        comments
+                    };
+
+                    return {
+                        content: [{ type: "text", text: JSON.stringify(mockData, null, 2) }]
+                    };
+                }
+
+                throw new Error(`Unknown tool: ${request.params.name}`);
+            } catch (error) {
+                if (error.name === "ZodError") {
+                    throw new Error(`Validation Error: ${error.message}`);
+                }
+                throw error;
+            }
+        });
+    }
+
+    getServer() {
+        return this.server;
+    }
 }

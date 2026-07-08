@@ -1,52 +1,19 @@
 # PR Review Bot MCP Server
 
-A professional-grade Model Context Protocol (MCP) server that performs automated pull request reviews based on git diffs.
+An MCP Server that simulates an automated Pull Request reviewer.
 
 ## Features
 
-- **Automated Review**: Identifies common issues such as hardcoded secrets and missing tests in diffs.
-- **Validation**: Strict schema validation using `zod`.
-- **Testing**: Includes `jest` tests.
-- **Code Quality**: Enforced via `eslint` and `prettier`.
+- Simulates reviewing a PR.
+- Randomly decides to approve or request changes with mock comments.
 
 ## Tools
 
-### `review_pr`
-Perform an automated PR review on a git diff.
+- `review_pr`: Provide `prId` and `repository` to simulate a PR review.
 
-**Arguments:**
-- `diff` (string): The git diff or PR changes to review.
-- `prTitle` (string, optional): The title of the PR.
-
-## Usage with Claude Desktop
-
-Add this to your `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "pr-review": {
-      "command": "node",
-      "args": [
-        "E:/Projects/nxm-project75-state/pr-review-bot/index.js"
-      ]
-    }
-  }
-}
-```
-
-## Development
+## Installation
 
 ```bash
-# Install dependencies
 npm install
-
-# Run tests
-npm test
-
-# Run linter
-npm run lint
-
-# Format code
-npm run format
+npm start
 ```
