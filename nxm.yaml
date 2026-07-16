@@ -1,0 +1,10 @@
+apiVersion: nxm.ai/v1
+kind: Agent
+metadata:
+  name: pr-review-bot
+  version: 2.0.0
+  description: PR Review Bot
+spec:
+  type: agent
+  runtime: node
+  port: 3000
