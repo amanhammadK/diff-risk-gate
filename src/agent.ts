@@ -1,15 +1,24 @@
+import { analyzeWithPatterns } from './prReviewer.js';
+
 export async function analyze(input: string, context: any = {}): Promise<any> {
-  // Automated pull request review bot - analyzes input using domain-specific logic
-  const result = {
+  let diffSummary;
+  try {
+    diffSummary = JSON.parse(input);
+  } catch {
+    diffSummary = { files: [], changedFiles: 0, totalAdditions: 0, totalDeletions: 0 };
+  }
+  const result = analyzeWithPatterns(diffSummary);
+  return {
     agent: "pr-review-bot",
     input,
-    analysis: `Analysis complete for: ${input}`,
-    confidence: 0.85,
-    recommendations: ["review findings", "apply automated action"],
+    analysis: result.summary,
+    confidence: result.findings.length > 0 ? 0.9 : 0.6,
+    recommendations: result.findings.map(f => ${f.severity}: ),
     timestamp: new Date().toISOString(),
-    context
+    context,
+    decision: result.decision,
+    findings: result.findings
   };
-  return result;
 }
 
 export async function getStatus(): Promise<any> {
@@ -17,6 +26,7 @@ export async function getStatus(): Promise<any> {
     agent: "pr-review-bot",
     status: "ready",
     version: "1.0.0",
-    uptime: process.uptime()
+    uptime: process.uptime(),
+    hasOpenAI: !!process.env.OPENAI_API_KEY
   };
 }
