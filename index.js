@@ -1,8 +1,9 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { setupServer } from "./src/mcpServer.js";
+import { PRReviewServer } from "./src/mcpServer.js";
 
 async function main() {
-    const server = setupServer();
+    const prReview = new PRReviewServer();
+    const server = prReview.getServer();
     const transport = new StdioServerTransport();
 
     try {

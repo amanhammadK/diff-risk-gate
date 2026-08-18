@@ -191,23 +191,23 @@ function detectSecurityIssues(patch, filename) {
     ];
 
     const injectionPatterns = [
-        { pattern: /\bexec\s*\(\s*['"`]/i, severity: "critical", message: "Shell command injection risk â€” user input in exec()" },
-        { pattern: /\beval\s*\(/i, severity: "critical", message: "eval() usage â€” code injection risk" },
-        { pattern: /\bnew\s+Function\s*\(/i, severity: "critical", message: "Dynamic function creation â€” code injection risk" },
-        { pattern: /\binnerHTML\s*=/i, severity: "critical", message: "innerHTML assignment â€” XSS vulnerability" },
-        { pattern: /\bdocument\.write\s*\(/i, severity: "warning", message: "document.write() â€” XSS risk if input not sanitized" },
-        { pattern: /\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER)/i, severity: "critical", message: "SQL injection â€” template literal in SQL query" },
-        { pattern: /\+\s*['"`].*(?:SELECT|INSERT|UPDATE|DELETE)\s/i, severity: "critical", message: "SQL injection â€” string concatenation in SQL query" },
-        { pattern: /dangerouslySetInnerHTML/i, severity: "warning", message: "React dangerouslySetInnerHTML â€” potential XSS" },
-        { pattern: /\breq\.(params|query|body)\b(?!\.)/g, severity: "warning", message: "Unvalidated request parameter â€” ensure server-side validation" },
-        { pattern: /\bos\.system\s*\(/i, severity: "critical", message: "os.system() â€” shell injection risk in Python" },
-        { pattern: /\bsubprocess\.\w+\(.*shell\s*=\s*True/i, severity: "critical", message: "subprocess with shell=True â€” shell injection risk" },
+        { pattern: /\bexec\s*\(\s*['"`]/i, severity: "critical", message: "Shell command injection risk — user input in exec()" },
+        { pattern: /\beval\s*\(/i, severity: "critical", message: "eval() usage — code injection risk" },
+        { pattern: /\bnew\s+Function\s*\(/i, severity: "critical", message: "Dynamic function creation — code injection risk" },
+        { pattern: /\binnerHTML\s*=/i, severity: "critical", message: "innerHTML assignment — XSS vulnerability" },
+        { pattern: /\bdocument\.write\s*\(/i, severity: "warning", message: "document.write() — XSS risk if input not sanitized" },
+        { pattern: /\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|DROP|CREATE|ALTER)/i, severity: "critical", message: "SQL injection — template literal in SQL query" },
+        { pattern: /\+\s*['"`].*(?:SELECT|INSERT|UPDATE|DELETE)\s/i, severity: "critical", message: "SQL injection — string concatenation in SQL query" },
+        { pattern: /dangerouslySetInnerHTML/i, severity: "warning", message: "React dangerouslySetInnerHTML — potential XSS" },
+        { pattern: /\breq\.(params|query|body)\b(?!\.)/g, severity: "warning", message: "Unvalidated request parameter — ensure server-side validation" },
+        { pattern: /\bos\.system\s*\(/i, severity: "critical", message: "os.system() — shell injection risk in Python" },
+        { pattern: /\bsubprocess\.\w+\(.*shell\s*=\s*True/i, severity: "critical", message: "subprocess with shell=True — shell injection risk" },
     ];
 
     const cryptoPatterns = [
-        { pattern: /\b(md5|sha1)\b(?![\w.]*(?:hash|lib))/i, severity: "warning", message: "Weak hash algorithm (MD5/SHA1) â€” use SHA-256+" },
-        { pattern: /\bMath\.random\b/, severity: "warning", message: "Math.random() â€” not cryptographically secure" },
-        { pattern: /\brandom\.random\b/i, severity: "warning", message: "Python random.random() â€” not secure for tokens/keys" },
+        { pattern: /\b(md5|sha1)\b(?![\w.]*(?:hash|lib))/i, severity: "warning", message: "Weak hash algorithm (MD5/SHA1) — use SHA-256+" },
+        { pattern: /\bMath\.random\b/, severity: "warning", message: "Math.random() — not cryptographically secure" },
+        { pattern: /\brandom\.random\b/i, severity: "warning", message: "Python random.random() — not secure for tokens/keys" },
     ];
 
     const allPatterns = [...secretPatterns, ...injectionPatterns, ...cryptoPatterns];
@@ -221,11 +221,11 @@ function detectSecurityIssues(patch, filename) {
     }
 
     if (filename.includes(".env") || filename.includes(".env.")) {
-        issues.push({ severity: "critical", category: "security", file: filename, line: null, message: "Environment file changes â€” ensure no secrets are committed" });
+        issues.push({ severity: "critical", category: "security", file: filename, line: null, message: "Environment file changes — ensure no secrets are committed" });
     }
 
     if (filename.includes("docker") && addedText.includes("EXPOSE")) {
-        issues.push({ severity: "warning", category: "security", file: filename, line: null, message: "Docker EXPOSE â€” verify ports are intentionally public" });
+        issues.push({ severity: "warning", category: "security", file: filename, line: null, message: "Docker EXPOSE — verify ports are intentionally public" });
     }
 
     return issues;
@@ -262,7 +262,7 @@ function detectCodeSmells(patch, filename) {
 
             const magicNums = text.match(/(?<![\w.])\b(?:[2-9]\d{2,}|[1-9]\d{3,})\b(?![\w.])/g);
             if (magicNums && !/import|require|version|test|mock/.test(text)) {
-                smells.push({ severity: "suggestion", category: "logic", file: filename, line: lineNum, message: `Magic number(s): ${magicNums.join(", ")} â€” consider named constants` });
+                smells.push({ severity: "suggestion", category: "logic", file: filename, line: lineNum, message: `Magic number(s): ${magicNums.join(", ")} — consider named constants` });
             }
         } else if (!line.startsWith("-") || line.startsWith("---")) {
             lineNum++;
@@ -274,17 +274,17 @@ function detectCodeSmells(patch, filename) {
     if (longFunctions) {
         for (const fn of longFunctions) {
             if (fn.split("\n").length > 40) {
-                smells.push({ severity: "warning", category: "logic", file: filename, line: null, message: `Large function (${fn.split("\n").length} lines) â€” consider splitting` });
+                smells.push({ severity: "warning", category: "logic", file: filename, line: null, message: `Large function (${fn.split("\n").length} lines) — consider splitting` });
             }
         }
     }
 
     if (addedTextLines.match(/\b(catch\s*\(\s*\w*\s*\)\s*\{\s*\})/g)) {
-        smells.push({ severity: "warning", category: "logic", file: filename, line: null, message: "Empty catch block â€” silently swallows errors" });
+        smells.push({ severity: "warning", category: "logic", file: filename, line: null, message: "Empty catch block — silently swallows errors" });
     }
 
     if (addedTextLines.match(/\b(process\.env\.\w+)/g) && !filename.includes("env")) {
-        smells.push({ severity: "suggestion", category: "security", file: filename, line: null, message: "Direct process.env access â€” validate and type-check at boundaries" });
+        smells.push({ severity: "suggestion", category: "security", file: filename, line: null, message: "Direct process.env access — validate and type-check at boundaries" });
     }
 
     return smells;
@@ -302,7 +302,7 @@ function detectBestPracticeViolations(patch, filename) {
     const lang = detectLanguage(filename);
 
     if (/\bfetch\s*\(/.test(addedText) && !/\.catch|await|try/.test(addedText)) {
-        violations.push({ severity: "warning", category: "logic", file: filename, line: null, message: "fetch() without error handling â€” add .catch() or try/catch" });
+        violations.push({ severity: "warning", category: "logic", file: filename, line: null, message: "fetch() without error handling — add .catch() or try/catch" });
     }
 
     if (/\baxios\.\w+\(/.test(addedText) && !/\.catch|await|try/.test(addedText)) {
@@ -310,7 +310,7 @@ function detectBestPracticeViolations(patch, filename) {
     }
 
     if (/\bJSON\.parse\s*\(/.test(addedText) && !/try/.test(addedText)) {
-        violations.push({ severity: "warning", category: "logic", file: filename, line: null, message: "JSON.parse without try/catch â€” throws on malformed input" });
+        violations.push({ severity: "warning", category: "logic", file: filename, line: null, message: "JSON.parse without try/catch — throws on malformed input" });
     }
 
     if (/\bNumber\s*\(/.test(addedText) || /\bparseInt\s*\(/.test(addedText)) {
@@ -320,15 +320,15 @@ function detectBestPracticeViolations(patch, filename) {
     }
 
     if (/\bnew\s+Date\s*\(\s*\)/.test(addedText)) {
-        violations.push({ severity: "suggestion", category: "style", file: filename, line: null, message: "new Date() â€” consider a date utility library for timezone handling" });
+        violations.push({ severity: "suggestion", category: "style", file: filename, line: null, message: "new Date() — consider a date utility library for timezone handling" });
     }
 
     if (/\bsetTimeout\s*\(\s*(?:function|\()/.test(addedText) && !/clearTimeout|\.cancel/.test(addedText)) {
-        violations.push({ severity: "suggestion", category: "logic", file: filename, line: null, message: "setTimeout without cleanup â€” potential memory leak" });
+        violations.push({ severity: "suggestion", category: "logic", file: filename, line: null, message: "setTimeout without cleanup — potential memory leak" });
     }
 
     if (/\bsetInterval\s*\(/.test(addedText) && !/clearInterval/.test(addedText)) {
-        violations.push({ severity: "suggestion", category: "logic", file: filename, line: null, message: "setInterval without clearInterval â€” potential memory leak" });
+        violations.push({ severity: "suggestion", category: "logic", file: filename, line: null, message: "setInterval without clearInterval — potential memory leak" });
     }
 
     if (/\bawait\s+/.test(addedText) && !/async/.test(addedText) && (lang === "typescript" || lang === "javascript")) {
@@ -384,7 +384,7 @@ function detectTestCoverage(files, diffSummary) {
             category: "testing",
             file: null,
             line: null,
-            message: `No test files in this PR â€” ${changedNonTestFiles.length} source file(s) changed without tests`
+            message: `No test files in this PR — ${changedNonTestFiles.length} source file(s) changed without tests`
         });
     }
 
@@ -469,8 +469,8 @@ export function analyzeWithPatterns(diffSummary) {
     if (criticalCount > 0) recommendations.push(`Fix ${criticalCount} critical issue(s) before merging`);
     if (warningCount > 0) recommendations.push(`Address ${warningCount} warning(s)`);
     if (!testResult.report?.hasTests) recommendations.push("Add tests for changed source files");
-    if (diffSummary.totalAdditions > 200) recommendations.push("Large PR â€” consider breaking into smaller changes");
-    if (complexityStats.some(c => c.cyclomatic > 10)) recommendations.push("High cyclomatic complexity detected â€” refactor complex functions");
+    if (diffSummary.totalAdditions > 200) recommendations.push("Large PR — consider breaking into smaller changes");
+    if (complexityStats.some(c => c.cyclomatic > 10)) recommendations.push("High cyclomatic complexity detected — refactor complex functions");
 
     const summary = [
         `Analyzed ${diffSummary.changedFiles} files (+${diffSummary.totalAdditions}/-${diffSummary.totalDeletions}).`,

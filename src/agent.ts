@@ -13,7 +13,7 @@ export async function analyze(input: string, context: any = {}): Promise<any> {
     input,
     analysis: result.summary,
     confidence: result.findings.length > 0 ? 0.9 : 0.6,
-    recommendations: result.findings.map(f => ${f.severity}: ),
+    recommendations: result.findings.map((f: any) => `${f.severity}: ${f.message}`),
     timestamp: new Date().toISOString(),
     context,
     decision: result.decision,
