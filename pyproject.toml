@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diff-risk-gate"
+version = "0.1.0"
+description = "Deterministic pull-request risk scorer and merge-gate CLI analyzing unified diffs for blast radius, missing tests, auth/migration touches, and complexity spikes"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Aman Hammad", email = "amanhammadk@gmail.com"},
+]
+keywords = [
+    "git",
+    "diff",
+    "pull-request",
+    "code-review",
+    "ci",
+    "devsecops",
+    "static-analysis",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Version Control :: Git",
+]
+
+[project.urls]
+Homepage = "https://github.com/amanhammadK/diff-risk-gate"
+Repository = "https://github.com/amanhammadK/diff-risk-gate"
+Issues = "https://github.com/amanhammadK/diff-risk-gate/issues"
+
+[project.scripts]
+diff-risk-gate = "diff_risk_gate.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

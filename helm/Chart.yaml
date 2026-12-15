@@ -1,6 +1,0 @@
-apiVersion: v2
-name: pr-review-bot
-description: Automates PR review by checking code quality, standards, and potential issues
-type: application
-version: 0.1.0
-appVersion: "2.0.0"

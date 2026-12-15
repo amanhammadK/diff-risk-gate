@@ -1,292 +1,188 @@
-# PR Review Bot
+# diff-risk-gate
 
-[![MCP](https://img.shields.io/badge/MCP-Compatible-blue)](https://modelcontextprotocol.io)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-blue)](https://www.typescriptlang.org)
-[![GitHub](https://img.shields.io/badge/GitHub-API-orange)](https://docs.github.com/en/rest)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue)](https://www.docker.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+Deterministic pull-request risk scorer and merge-gate CLI. Parses unified git diffs (from `git diff`, patch files, or stdin) and computes a reproducible 0-100 risk score with itemized reasons, Markdown PR review summaries, and CI exit-code gating.
 
-AI-powered MCP server for automated pull request code review — security scanning, code smell detection, and best practice analysis.
+Zero third-party runtime dependencies. Pure Python 3.10+ standard library.
 
-## Features
+## What It Measures
 
-- **Security Vulnerability Detection** — Identifies SQL injection, XSS, CSRF, hardcoded secrets, and insecure configurations
-- **Code Smell Detection** — Finds dead code, complex methods, duplicate logic, and naming issues
-- **Best Practice Analysis** — Checks error handling, type safety, test coverage, and documentation
-- **Performance Analysis** — Detects N+1 queries, memory leaks, unnecessary re-renders, and blocking operations
-- **Architecture Review** — Evaluates separation of concerns, dependency direction, and module coupling
-- **GitHub Integration** — Fetches PRs via GitHub API and posts review comments
-- **Docker Ready** — Containerized deployment for CI/CD pipelines
-
-## Tools
-
-| Tool | Description |
-|------|-------------|
-| `review_pr` | Run comprehensive review on a pull request |
-| `analyze_diff` | Analyze a code diff for issues |
-| `review_file` | Review a single file |
-| `review_security` | Security-focused scan |
-| `review_performance` | Performance-focused analysis |
-| `review_architecture` | Architecture review |
-
-## Installation
-
-### Docker (Recommended)
-
-```bash
-docker pull your-org/pr-review-bot:latest
-docker run -e GITHUB_TOKEN=ghp_xxx -p 3000:3000 your-org/pr-review-bot:latest
-```
-
-### npm
-
-```bash
-npm install pr-review-bot
-```
-
-### From Source
-
-```bash
-git clone https://github.com/your-org/pr-review-bot.git
-cd pr-review-bot
-npm install
-npm run build
-```
-
-## Usage
-
-### MCP Server Configuration
-
-```json
-{
-  "mcpServers": {
-    "pr-review": {
-      "command": "node",
-      "args": ["path/to/pr-review-bot/dist/index.js"],
-      "env": {
-        "GITHUB_TOKEN": "ghp_your_token_here"
-      }
-    }
-  }
-}
-```
-
-### Review a Pull Request
-
-```typescript
-const result = await client.callTool({
-  name: "review_pr",
-  arguments: {
-    owner: "your-org",
-    repo: "your-repo",
-    pullNumber: 42
-  }
-});
-
-// Returns:
-// {
-//   "summary": {
-//     "totalIssues": 12,
-//     "critical": 2,
-//     "high": 3,
-//     "medium": 4,
-//     "low": 3,
-//     "securityScore": 72,
-//     "codeQualityScore": 85
-//   },
-//   "issues": [...],
-//   "suggestions": [...]
-// }
-```
-
-### Analyze a Code Diff
-
-```typescript
-const result = await client.callTool({
-  name: "analyze_diff",
-  arguments: {
-    diff: `+ const password = "admin123";
-+ const query = \`SELECT * FROM users WHERE id = \${userId}\`;`,
-    context: "authentication module"
-  }
-});
-```
-
-### Security-Focused Review
-
-```typescript
-const result = await client.callTool({
-  name: "review_security",
-  arguments: {
-    files: [
-      {
-        path: "src/auth/login.ts",
-        content: "..."
-      }
-    ]
-  }
-});
-```
-
-## Detection Categories
-
-### Security Vulnerabilities
-
-| Category | Severity | Detection |
-|----------|----------|-----------|
-| SQL Injection | Critical | String concatenation in queries |
-| XSS | High | Unsanitized user input in HTML |
-| Hardcoded Secrets | Critical | API keys, passwords, tokens in code |
-| Insecure Config | High | Debug mode, verbose errors in production |
-| Path Traversal | High | Unsanitized file paths |
-| Command Injection | Critical | User input in shell commands |
-
-### Code Smells
-
-| Category | Severity | Detection |
-|----------|----------|-----------|
-| Dead Code | Low | Unused functions, variables |
-| Complex Method | Medium | High cyclomatic complexity |
-| Long Function | Medium | >50 lines |
-| Magic Numbers | Low | Hardcoded numeric literals |
-| God Class | High | >500 lines, >10 responsibilities |
-| Duplicate Code | Medium | Similar code blocks |
-
-### Best Practices
-
-| Category | Severity | Detection |
-|----------|----------|-----------|
-| Missing Error Handling | High | Uncaught promises, missing try/catch |
-| No Type Safety | Medium | `any` types, missing annotations |
-| Missing Tests | Medium | Functions without test coverage |
-| Hardcoded Values | Low | Config values in code |
-| Missing Documentation | Low | Public functions without JSDoc |
+1. **Blast Radius (LOC and Scatter):** Total lines added/removed and cross-package/file fan-out.
+2. **Missing Test Coverage:** Modified or added source files without corresponding test updates (doc-only changes are ignored).
+3. **High-Sensitivity Paths:** Built-in matchers for `auth`, `migrations`, `ci_workflows`, `lockfiles`, `crypto`, and `iam` (plus custom JSON rules).
+4. **Public API Removals:** Newly removed public functions, classes, methods, and module exports across Python (AST or diff), JS/TS, Go, and Rust.
+5. **Python Cyclomatic Complexity Deltas:** McCabe decision-point deltas via full Python `ast` snapshots when inspecting a git repository, or `ast`/`tokenize` hunk analysis when scoring raw patches or stdin.
+6. **Merge Gate & Reporting:** Deterministic `text`, `markdown`, and `json` outputs with clear CI exit codes (`0` pass, `2` risk gate blocked, `1` input/config/git error).
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────┐
-│             MCP Client (IDE/Agent)          │
-└──────────────────┬──────────────────────────┘
-                   │
-                   ▼
-┌─────────────────────────────────────────────┐
-│           PR Review Bot MCP Server          │
-│  ┌─────────────┐  ┌──────────────────────┐  │
-│  │  review_pr   │  │   analyze_diff       │  │
-│  └──────┬──────┘  └──────────┬───────────┘  │
-│         │                    │              │
-│         ▼                    ▼              │
-│  ┌──────────────────────────────────────┐   │
-│  │         Review Engine                │   │
-│  │  ┌──────────┐ ┌───────────────────┐  │   │
-│  │  │ Security │ │ Code Quality      │  │   │
-│  │  │ Scanner  │ │ Analyzer         │  │   │
-│  │  └──────────┘ └───────────────────┘  │   │
-│  │  ┌──────────┐ ┌───────────────────┐  │   │
-│  │  │Performance│ │ Architecture     │  │   │
-│  │  │ Analyzer │ │ Reviewer         │  │   │
-│  │  └──────────┘ └───────────────────┘  │   │
-│  └──────────────────────────────────────┘   │
-│                    │                        │
-│                    ▼                        │
-│  ┌──────────────────────────────────────┐   │
-│  │       GitHub API Integration         │   │
-│  │  • Fetch PR diffs                    │   │
-│  │  • Post review comments              │   │
-│  │  • Status checks                     │   │
-│  └──────────────────────────────────────┘   │
-└─────────────────────────────────────────────┘
+```text
+  git diff / --diff-file / --stdin
+                 |
+                 v
+     +-----------------------+
+     |  Unified Diff Parser  |  (hunks, line numbers, renames, binaries)
+     +-----------------------+
+                 |
+                 v
+     +-----------------------+     +---------------------------------+
+     |   Rule & AST Engine   |<----| Optional git file snapshots     |
+     | - Blast radius/scatter|     | (exact Python AST complexity    |
+     | - Missing tests       |     |  and public symbol diffs)       |
+     | - Sensitivity rules   |     +---------------------------------+
+     | - Public API removals |
+     | - Complexity deltas   |
+     +-----------------------+
+                 |
+                 v
+     +-----------------------+
+     | Deterministic Scorer  |  (0-100 score, LOW/MEDIUM/HIGH/CRITICAL)
+     +-----------------------+
+                 |
+                 v
+     +-----------------------+
+     |  Reporter & Exit Gate |  (text / markdown / json -> exit 0|2|1)
+     +-----------------------+
 ```
 
-## Review Output Format
+## Installation
+
+```bash
+pip install git+https://github.com/amanhammadK/diff-risk-gate.git
+```
+
+Or run directly from source:
+
+```bash
+git clone https://github.com/amanhammadK/diff-risk-gate.git
+cd diff-risk-gate
+pip install -e .
+```
+
+## Quick Start
+
+Score a branch diff against `main` in a git repository:
+
+```bash
+diff-risk-gate score --base origin/main --head HEAD
+```
+
+Enforce a CI merge gate and write a Markdown summary for a PR comment:
+
+```bash
+diff-risk-gate gate --base origin/main --head HEAD --max-risk 65 --format markdown --output pr-risk.md
+```
+
+Pipe a diff via stdin:
+
+```bash
+git diff origin/main...HEAD | diff-risk-gate gate --stdin --max-risk 60 --format text
+```
+
+### Sample Output (`text`)
+
+```text
+PR Risk Score: 64/100 (HIGH) | Threshold: 55 | Gate: BLOCK
+Diff Stats: 2 file(s), +13/-2 LOC, 2 package(s), 2 source / 0 test file(s)
+
+Itemized Risk Reasons:
+  [+18] COMPLEXITY-SPIKE  (HIGH    ) Python cyclomatic complexity spike
+        Net complexity delta +7 across 1 Python file(s) (max single-function/hunk delta +7). Hotspots: src/auth/oauth.py: L1 (+7).
+        Files: src/auth/oauth.py
+  [+18] SENS-AUTH         (HIGH    ) Sensitive path touched (auth)
+        Authentication, authorization, session, or access-control code touched. Matched 1 file(s).
+        Files: src/auth/oauth.py
+  [+18] SENS-MIGRATION    (HIGH    ) Sensitive path touched (migrations)
+        Database schema or migration files modified. Matched 1 file(s).
+        Files: migrations/0099_drop_index.sql
+  [+10] API-REMOVAL       (MEDIUM  ) Public API symbol(s) removed
+        Removed 1 public symbol(s): validate_oauth_state (src/auth/oauth.py:1).
+        Files: src/auth/oauth.py
+```
+
+### Sample Output (`markdown`)
+
+```markdown
+## PR Risk Gate Summary
+
+**Risk Score:** `64/100` (`HIGH`) | **Threshold:** `55` | **Gate:** `FAIL (Gate Blocked)`
+
+| Metric | Value |
+| --- | --- |
+| Files changed | 2 |
+| Lines changed | +13 / -2 (15 total) |
+| Packages touched | 2 |
+| Source / Test files | 2 / 0 |
+| Sensitive files | 2 |
+| Public API removals | 1 |
+```
+
+## CLI Reference
+
+| Subcommand | Purpose | Key Flags |
+| --- | --- | --- |
+| `score` | Score a diff and emit a report (exits `0` unless `--fail-on-risk` is set). | `--diff-file`, `--stdin`, `--repo`, `--base`, `--head`, `--staged`, `--max-risk`, `--fail-on-risk`, `--format text\|markdown\|json`, `--output`, `--config`, `--no-git-ast`, `--strict` |
+| `gate` | CI merge gate mode (exits `0` if score <= `--max-risk`, `2` if blocked, `1` on error). | Same input, scoring, and formatting flags as `score` |
+| `rules` | Display built-in sensitivity rules and active scoring thresholds. | `--config`, `--format text\|json` |
+| `init-config` | Generate a starter `.diff-risk-gate.json` config file. | `--output`, `--force` |
+
+### Exit Codes
+
+| Code | Meaning |
+| ---: | --- |
+| `0` | Success (or risk score is within `--max-risk` threshold). |
+| `1` | Input, config, parse (`--strict`), or `git` command error. |
+| `2` | Risk gate blocked (`score > --max-risk`). |
+
+## Custom Configuration
+
+Generate a starter configuration file:
+
+```bash
+diff-risk-gate init-config --output .diff-risk-gate.json
+```
+
+You can adjust thresholds, ignore generated files with glob patterns (`ignored_paths`), or add repository-specific `extra_sensitivity_rules`:
 
 ```json
 {
-  "summary": {
-    "totalIssues": 8,
-    "critical": 1,
-    "high": 2,
-    "medium": 3,
-    "low": 2,
-    "filesReviewed": 5,
-    "linesChanged": 247,
-    "securityScore": 78,
-    "codeQualityScore": 82,
-    "overallScore": 80
-  },
-  "issues": [
+  "max_risk": 60,
+  "ignored_paths": ["generated/*", "docs/snapshots/*"],
+  "extra_sensitivity_rules": [
     {
-      "file": "src/db/queries.ts",
-      "line": 42,
-      "severity": "critical",
-      "category": "security",
-      "title": "SQL Injection vulnerability",
-      "description": "User input directly interpolated into SQL query",
-      "suggestion": "Use parameterized queries: db.query('SELECT * FROM users WHERE id = $1', [userId])",
-      "rule": "no-sql-injection"
+      "rule_id": "SENS-PAYMENTS",
+      "category": "payments",
+      "weight": 22,
+      "max_points": 30,
+      "patterns": ["(^|/)billing/ledger\\.py$"],
+      "description": "Core payment ledger modified."
     }
-  ],
-  "suggestions": [
-    "Consider adding input validation middleware",
-    "Add error boundaries for React components"
   ]
 }
 ```
 
-## Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GITHUB_TOKEN` | GitHub personal access token | Yes |
-
-### Generating a GitHub Token
-
-1. Go to GitHub → Settings → Developer settings → Personal access tokens
-2. Click "Generate new token"
-3. Select scopes: `repo`, `read:org`
-4. Copy the token
-
-## CI/CD Integration
-
-### GitHub Actions
+## GitHub Actions Integration
 
 ```yaml
-name: PR Review
-on:
-  pull_request:
-    types: [opened, synchronize]
-
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run PR Review Bot
-        uses: your-org/pr-review-bot-action@v1
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+- name: Run PR Risk Gate
+  run: |
+    pip install git+https://github.com/amanhammadK/diff-risk-gate.git
+    diff-risk-gate gate \
+      --base "origin/${{ github.base_ref }}" \
+      --head HEAD \
+      --max-risk 70 \
+      --format markdown \
+      --output pr-risk-summary.md
 ```
 
-### Docker Compose
-
-```yaml
-version: '3.8'
-services:
-  pr-review:
-    image: your-org/pr-review-bot:latest
-    environment:
-      - GITHUB_TOKEN=${GITHUB_TOKEN}
-    ports:
-      - "3000:3000"
-```
-
-## Testing
+## Development
 
 ```bash
-npm test
+ruff format --check src tests
+ruff check src tests
+pytest -q
+python -m diff_risk_gate --help
 ```
 
 ## License
 
-MIT
+MIT License. See [LICENSE](LICENSE).
